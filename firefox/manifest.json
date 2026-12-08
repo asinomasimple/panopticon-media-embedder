@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Panopticon Media Embedder",
-  "version": "0.1",
-  "description": "Enhance QBN posts by embedding Instagram, webp images, and more.",
+  "version": "0.2",
+  "description": "Enhance QBN posts by embedding Instagram, webp images, and more, and save posts to your Panopticon collections.",
   "permissions": ["scripting", "activeTab", "storage"],
   "browser_specific_settings": {
     "gecko": {

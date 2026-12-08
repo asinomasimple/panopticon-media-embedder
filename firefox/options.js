@@ -2,7 +2,8 @@
 const DEFAULT_SETTINGS = {
   enableBorder: true,
   borderColor: '#E685D5',
-  borderWidth: 2
+  borderWidth: 2,
+  enableSave: true
 };
 
 // Load saved settings
@@ -11,6 +12,7 @@ function loadSettings() {
     document.getElementById('enableBorder').checked = settings.enableBorder;
     document.getElementById('borderColor').value = settings.borderColor;
     document.getElementById('borderWidth').value = settings.borderWidth;
+    document.getElementById('enableSave').checked = settings.enableSave;
 
     updateColorPreview(settings.borderColor);
     updateFieldStates(settings.enableBorder);
@@ -34,7 +36,8 @@ function saveSettings() {
   const settings = {
     enableBorder: document.getElementById('enableBorder').checked,
     borderColor: document.getElementById('borderColor').value,
-    borderWidth: parseInt(document.getElementById('borderWidth').value)
+    borderWidth: parseInt(document.getElementById('borderWidth').value),
+    enableSave: document.getElementById('enableSave').checked
   };
 
   chrome.storage.sync.set(settings, () => {

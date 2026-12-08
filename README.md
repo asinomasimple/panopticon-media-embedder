@@ -18,6 +18,11 @@ This is a lightweight, personal tool designed for the QBN community. It automati
 - Displays `.avif` images inline
 - Embeds `.mp4` video players
 - Works even when content is dynamically loaded (MutationObserver)
+- Adds a **Save** link under every reply and opening post. It opens
+  [Panopticon Collections](https://nocitponap.com/collections/), where you pick
+  which of your collections the post goes in. The link only opens that page:
+  the extension itself saves nothing and sends nothing, and it can be turned
+  off in the settings.
 
 ---
 

@@ -2,8 +2,15 @@
 const DEFAULT_SETTINGS = {
   enableBorder: true,
   borderColor: '#E685D5',
-  borderWidth: 2
+  borderWidth: 2,
+  enableSave: true
 };
+
+// Where a "Save" link leads: the page on Panopticon that asks which of your
+// collections the post goes in. The link only opens that page. This extension
+// saves nothing itself, sends nothing anywhere, and needs no permission for
+// that site: you choose a collection there, signed in there.
+const SAVE_PAGE = 'https://nocitponap.com/collections/save';
 
 // Current settings (will be loaded from storage)
 let currentSettings = { ...DEFAULT_SETTINGS };
@@ -35,6 +42,19 @@ function updateStyles() {
       }
     `;
   }
+  // The links are always added; the setting only shows or hides them, so
+  // turning it on or off needs no reload.
+  style.textContent += `
+    a.panopticon-save {
+      display: ${currentSettings.enableSave ? 'inline' : 'none'};
+      margin-left: 8px;
+    }
+    h1 > a.panopticon-save {
+      font-size: 12px;
+      font-weight: normal;
+      vertical-align: middle;
+    }
+  `;
 }
 
 // Listen for settings updates
@@ -50,6 +70,7 @@ loadSettings();
 
 // Initial run in case some content is already loaded
 processLinks(document);
+addSaveLinks(document);
 
 // Setup MutationObserver for dynamically added content
 const observer = new MutationObserver((mutations) => {
@@ -57,6 +78,7 @@ const observer = new MutationObserver((mutations) => {
     for (const node of mutation.addedNodes) {
       if (!(node instanceof HTMLElement)) continue;
       processLinks(node);
+      addSaveLinks(node);
     }
   }
 });
@@ -65,6 +87,55 @@ observer.observe(document.body, {
   childList: true,
   subtree: true
 });
+
+/**
+ * Add a "Save" link to every reply, and to the post that opens a thread, so it
+ * can be put in a Panopticon collection.
+ *
+ * A topic is saved from the link beside the thread's title. A reply is known by its permalink, <a class="created" href="/reply/123/">,
+ * in the line under the post. The opening post has no permalink of its own:
+ * it is the topic, named by <a name="n123"> at its top, or by the address.
+ * @param {HTMLElement|Document} root
+ */
+function addSaveLinks(root) {
+  const all = (selector) => [
+    ...(root instanceof Element && root.matches(selector) ? [root] : []),
+    ...root.querySelectorAll(selector)
+  ];
+
+  for (const permalink of all('a.created[href^="/reply/"]')) {
+    const id = (permalink.getAttribute('href').match(/^\/reply\/(\d+)\//) || [])[1];
+    if (id) addSaveLink(permalink.closest('.meta'), 'reply', id, permalink);
+  }
+
+  // The thread's title, for the topic as a whole. The opening post below is
+  // only on the page that holds it, which depends on how the thread is sorted.
+  for (const title of all('h1 > a[href^="/topics/"]')) {
+    const id = (title.getAttribute('href').match(/^\/topics\/(\d+)/) || [])[1];
+    if (id) addSaveLink(title.parentElement, 'topic', id, title);
+  }
+
+  for (const post of all('li.news')) {
+    const anchor = post.querySelector('a[name^="n"]');
+    const id = (anchor && (anchor.getAttribute('name').match(/^n(\d+)$/) || [])[1])
+      || (location.pathname.match(/^\/topics\/(\d+)/) || [])[1];
+    const meta = post.querySelector('.meta');
+    if (id && meta) addSaveLink(meta, 'topic', id, meta.querySelector('a.user'));
+  }
+}
+
+function addSaveLink(meta, kind, id, after) {
+  if (!meta || !after || meta.querySelector('a.panopticon-save')) return;
+  const link = document.createElement('a');
+  link.className = 'panopticon-save';
+  link.href = `${SAVE_PAGE}?${kind}=${id}`;
+  link.target = '_blank';
+  link.rel = 'noopener';
+  link.referrerPolicy = 'no-referrer';
+  link.title = `Save this ${kind} to one of your Panopticon collections`;
+  link.textContent = 'Save';
+  after.after(link);
+}
 
 /**
  * Process all anchor links in a given root element
